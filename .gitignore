@@ -1,0 +1,25 @@
+# Real configuration and credentials — never commit these
+service.txt
+config.json
+*.token
+.env
+.env.*
+*.key
+
+# Internal data and corpora
+data/
+corpus/
+distilled/
+*.jsonl
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

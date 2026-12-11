@@ -1,0 +1,20 @@
+{
+  "_comment": "Example configuration only. Do NOT put real endpoints or tokens here. Use environment variables instead.",
+  "qa_endpoint": "https://your-service.example.com",
+  "views": {
+    "public": "P only — safe for external demos and public material",
+    "internal": "P + I — internal use only, never externalize"
+  },
+  "intent_guardrails": [
+    "domain_boundary",
+    "real_time_query",
+    "ranking_request",
+    "recommendation_request",
+    "off_scope_probe"
+  ],
+  "corpus_layers": [
+    "knowledge_cards",
+    "qa_pairs",
+    "normalized_entities"
+  ]
+}
