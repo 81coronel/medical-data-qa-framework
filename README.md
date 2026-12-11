@@ -83,18 +83,57 @@ The production corpus is organized as three interlinked layers:
 
 The separation lets the system cite a specific card while resolving an entity mentioned under multiple names.
 
+## Quick start
+
+The architecture is not just documented here — it ships as a working reference implementation, standard library only.
+
+```bash
+python qa_server.py
+# QA service: http://127.0.0.1:8765  (mode: retrieve)
+# internal token: generated on first run, stored in config.json
+```
+
+```bash
+curl "http://127.0.0.1:8765/api/health"
+curl --get --data-urlencode "q=数据资产入表有哪些模式" "http://127.0.0.1:8765/api/ask"
+curl --get --data-urlencode "q=数据资产入表有哪些模式" "http://127.0.0.1:8765/api/ask?token=<internal_token>"
+```
+
+Run the self-test (starts a server in-process, exercises 7 cases plus the visibility-isolation check):
+
+```bash
+python selftest.py
+```
+
+Optional LLM mode — set `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `LLM_MODEL` and answers are generated from the retrieved context through any OpenAI-compatible endpoint. On error it degrades back to retrieval automatically.
+
 ## Repository contents
 
 | File | Purpose |
 |---|---|
 | `README.md` | Architecture and design decisions (this file) |
 | `README.zh-CN.md` | Chinese version |
-| `client.py` | Sanitized reference client — reads endpoint/token from environment variables |
+| `qa_server.py` | Reference implementation — retrieval, guardrails, visibility gate, HTTP layer (354 lines, stdlib only) |
+| `selftest.py` | End-to-end self-test: 7 query cases + two-tier isolation verification |
+| `client.py` | Reference client — reads endpoint/token from environment variables |
 | `config.example.json` | Example configuration (no real values) |
+| `data/` | **Demo corpus** — 120 cards / 113 QA pairs / 77 entities, sampled from published industry articles |
 | `.gitignore` | Excludes real configuration, credentials, and data |
 | `LICENSE` | MIT |
 
-**Not included, by design:** the production service, the knowledge corpus, real endpoints, real tokens, and any restricted (I-level) material. The reference client is a template — it will not run without your own service and configuration.
+**Not included, by design:** the production deployment, the full knowledge corpus, real endpoints and tokens, and any restricted (I-level) material. What ships here is a runnable reference implementation plus a small public demo corpus so the mechanics can be inspected and reproduced.
+
+## Implementation notes
+
+Four decisions worth calling out, because each one came from a failure mode observed in blind evaluation:
+
+**Retrieval is an inverted index over CJK bigrams, not embeddings.** For a few thousand Chinese knowledge cards, IDF-weighted bigram overlap retrieves as well as embeddings — and it answers in about a millisecond with no model download, no vector store, and fully explainable scores. You can point at *why* a card ranked where it did. `retrieve()` is a single function; swap in embeddings when the corpus outgrows the approach.
+
+**Guardrails run before retrieval, not after generation.** Prompt-level constraints on an LLM fail silently. Pattern-level intent classification fails loudly and deterministically. Four patterns cover the modes that actually appeared: vendor recommendation, sensitive-data request, institution ranking, out-of-domain chit-chat.
+
+**The domain-coverage gate relaxes with query length.** A short technical question ("RWD vs RWE") needs a tight 0.40 bigram-overlap threshold or unrelated cards leak in. A long colloquial question never reaches 0.40 against any single card even when the right card was retrieved — so the threshold drops to 0.30 and then 0.25. Compliance-flavoured questions ("can we legally sell this") get a 0.15 floor plus a mandatory disclaimer, so they are not killed by dilution.
+
+**Only the top QA answer is quoted verbatim.** Stacking the top three QA answers into one body was the single largest source of off-topic noise: positions two and three frequently answered a different question. One verbatim answer plus a one-line "related" list reads better and is more accurate.
 
 ## Reference client
 
