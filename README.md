@@ -5,7 +5,9 @@
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
 
-This repository documents the **architecture and design decisions** of a knowledge-QA system built for a regulated domain (healthcare data governance). It is a public, sanitized description of the system design — **no internal data, credentials, or production endpoints are included**.
+![Demo: retrieval, guardrails and two-tier visibility](docs/demo.png)
+
+This repository documents the **architecture and design decisions** of a knowledge-QA system built for a regulated domain (healthcare data governance), and ships a **runnable reference implementation with a public demo corpus**. **No internal data, credentials, or production endpoints are included.**
 
 ## The problem
 
